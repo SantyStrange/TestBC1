@@ -1,0 +1,1060 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title> AGNI CA </title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #00e5ff;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1> AGNI CA </h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 50 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 15 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1> AGNI </h1>
+        <div class="timer-container" id="timer">15:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;">(Out of 50)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+const baseQuizData = [
+    // ================= 31 SCIENCE & TECHNOLOGY STANDARD MCQS (Q1 - Q31) =================
+    // Block 1 (0, 1, 2, 3)
+    // 1 (a: 0)
+    {
+        qE: "Which Ahmedabad-based space startup launched the TAPAS-1 private commercial thermal-imaging payload aboard SpaceX Falcon 9 on 1 October 2026?",
+        qT: "2026 அக்டோபர் 1 அன்று ஸ்பேஸ்எக்ஸ் ஃபால்கன் 9 மூலம் TAPAS-1 என்ற தனியார் வணிக வெப்ப-படமாக்கல் கருவியை விண்ணில் செலுத்திய அகமதாபாத் புத்தொழில் நிறுவனம் எது?",
+        oE: ["SatLeo Labs", "Dhruva Space", "QNu Labs", "Skyroot Aerospace"],
+        oT: ["சாட்லியோ லேப்ஸ்", "துருவா ஸ்பேஸ்", "க்யூநியூ லேப்ஸ்", "ஸ்கைரூட் ஏரோஸ்பேஸ்"],
+        a: 0,
+        exp: "SatLeo Labs (Ahmedabad, Gujarat) developed TAPAS-1 (Thermal Access Platform for Analytics & Solutions), deployed through Dhruva Space's LEAP-2 platform."
+    },
+    // 2 (a: 1)
+    {
+        qE: "Which IIT's ANNAM.AI Centre of Excellence in AI for Digital Agriculture launched the 'AVNI – Grow with Nature' agricultural learning app?",
+        qT: "எந்த ஐஐடி-யின் ANNAM.AI டிஜிட்டல் வேளாண்மைக்கான செயற்கை நுண்ணறிவு சிறப்பு மையம் 'அவ்னி – இயற்கையுடன் வளர்வோம்' என்ற வேளாண் கற்றல் செயலியை அறிமுகப்படுத்தியது?",
+        oE: ["IIT Gandhinagar", "IIT Ropar", "IIT Madras", "IIT Delhi"],
+        oT: ["ஐஐடி காந்திநகர்", "ஐஐடி ரோபார்", "ஐஐடி மெட்ராஸ்", "ஐஐடி டெல்லி"],
+        a: 1,
+        exp: "ANNAM.AI at IIT Ropar, Punjab launched the AI-powered web and mobile learning platform AVNI – Grow with Nature."
+    },
+    // 3 (a: 2)
+    {
+        qE: "Which space agency launched the MMX (Martian Moons eXploration) mission aboard an H3 rocket on 20 October 2026 to explore Phobos and Deimos?",
+        qT: "ஃபோபோஸ் மற்றும் டெய்மோஸ் ஆகிய செவ்வாய் நிலவுகளை ஆய்வு செய்ய 2026 அக்டோபர் 20 அன்று H3 ராக்கெட் மூலம் MMX விண்கலத்தை ஏவிய விண்வெளி நிறுவனம் எது?",
+        oE: ["NASA", "ESA", "JAXA", "ISRO"],
+        oT: ["நாசா", "இஎஸ்ஏ", "ஜாக்சா", "இஸ்ரோ"],
+        a: 2,
+        exp: "Japan's JAXA launched the MMX mission from Tanegashima Space Center to collect at least 10 grams of samples from Phobos for Earth return in 2031."
+    },
+    // 4 (a: 3)
+    {
+        qE: "What is the name of the rover jointly developed by DLR and CNES carried aboard Japan's MMX mission to study Phobos?",
+        qT: "ஃபோபோஸை ஆய்வு செய்வதற்காக ஜப்பானின் MMX விண்கலத்தில் எடுத்துச் செல்லப்பட்ட DLR மற்றும் CNES இணைந்து உருவாக்கிய ரோவரின் பெயர் என்ன?",
+        oE: ["MEGANE", "BioSentinel", "JUICE", "Idefix"],
+        oT: ["மெகானே", "பயோசென்டினல்", "ஜூஸ்", "இடெஃபிக்ஸ்"],
+        a: 3,
+        exp: "The MMX mission includes international collaboration featuring the DLR–CNES Idefix rover and NASA's MEGANE instrument."
+    },
+
+    // Block 2 (2, 0, 3, 1)
+    // 5 (a: 2)
+    {
+        qE: "Which Indore-based ICAR institute developed the improved Kharif soybean varieties NRC 268 and NRC 270?",
+        qT: "மேம்படுத்தப்பட்ட காரீஃப் சோயாபீன் ரகங்களான NRC 268 மற்றும் NRC 270 ஆகியவற்றை உருவாக்கிய இந்தூரைச் சேர்ந்த ஐசிஏஆர் நிறுவனம் எது?",
+        oE: ["Central Potato Research Institute", "Institute of Nano Science and Technology", "National Soybean Research Institute", "Indian Institute of Oilseeds Research"],
+        oT: ["மத்திய உருளைக்கிழங்கு ஆராய்ச்சி நிறுவனம்", "நானோ அறிவியல் மற்றும் தொழில்நுட்ப நிறுவனம்", "தேசிய சோயாபீன் ஆராய்ச்சி நிறுவனம்", "இந்திய எண்ணெய்வித்து ஆராய்ச்சி நிறுவனம்"],
+        a: 2,
+        exp: "ICAR–National Soybean Research Institute (NSRI), Indore, Madhya Pradesh developed NRC 268 and NRC 270 with preliminary yields of about 20 quintals per hectare."
+    },
+    // 6 (a: 0)
+    {
+        qE: "Which nanoparticles were combined with biodegradable polylactic acid (PLA) nanofibres by INST Mohali to develop a wastewater filter for textile dyes?",
+        qT: "ஜவுளி சாயக் கழிவுநீரைச் சுத்திகரிக்கும் நானோஃபைபர் வடிகட்டியை உருவாக்க INST மொஹாலி மக்கும் PLA நானோஃபைபர்களுடன் எந்த நானோதுகள்களை இணைத்தது?",
+        oE: ["Zinc oxide", "Titanium dioxide", "Silver chloride", "Iron oxide"],
+        oT: ["துத்தநாக ஆக்சைடு", "டைட்டானியம் டை ஆக்சைடு", "வெள்ளி குளோரைடு", "இரும்பு ஆக்சைடு"],
+        a: 0,
+        exp: "The Institute of Nano Science and Technology (INST), Mohali combined zinc oxide (ZnO) nanoparticles with biodegradable PLA nanofibres for catalytic dye degradation."
+    },
+    // 7 (a: 3)
+    {
+        qE: "Which natural pigments with antioxidant properties are the key nutrients in 'Kufri Jamunia', the biofortified purple-fleshed potato developed by ICAR–CPRI Shimla?",
+        qT: "சிம்லாவின் ஐசிஏஆர்–சிபிஆர்ஐ உருவாக்கிய ஊதா நிற உருளைக்கிழங்கு ரகமான 'குஃப்ரி ஜமுனியா'வில் உள்ள முக்கிய ஆக்ஸிஜனேற்ற நிறமிகள் எவை?",
+        oE: ["Carotenoids", "Chlorophylls", "Lycopene", "Anthocyanins"],
+        oT: ["கரோட்டினாய்டுகள்", "பச்சையம்", "லைகோபீன்", "ஆந்தோசயனின்கள்"],
+        a: 3,
+        exp: "Kufri Jamunia matures in approximately 90 days and is rich in anthocyanins, natural pigments with antioxidant properties."
+    },
+    // 8 (a: 1)
+    {
+        qE: "Which fungus-like oomycete is the causative agent of Bud Rot disease affecting coconut plantations in Tumakuru district, Karnataka?",
+        qT: "கர்நாடகாவின் துமகூரு மாவட்டத் தென்னந்தோப்புகளைப் பாதித்த குருத்து அழுகல் நோயை ஏற்படுத்தும் பூஞ்சை போன்ற உயிரினம் எது?",
+        oE: ["Saccharomyces cerevisiae", "Phytophthora palmivora", "Bacillus subtilis", "Fusarium oxysporum"],
+        oT: ["சாக்கரோமைசஸ் செரிவிசியே", "ஃபைட்டோப்தோரா பால்மிவோரா", "பேசிலஸ் சப்டிலிஸ்", "ஃபுசேரியம் ஆக்ஸிஸ்போரம்"],
+        a: 1,
+        exp: "Bud Rot disease in coconut (*Cocos nucifera*) in Tiptur taluk, Tumakuru district is caused by *Phytophthora palmivora*."
+    },
+
+    // Block 3 (1, 3, 0, 2)
+    // 9 (a: 1)
+    {
+        qE: "On which date did ISRO launch the NVS-03 second-generation NavIC navigation satellite aboard GSLV-F18 from Sriharikota?",
+        qT: "ஸ்ரீஹரிகோட்டாவிலிருந்து GSLV-F18 மூலம் இரண்டாம் தலைமுறை நேவிக் செயற்கைக்கோளான NVS-03-ஐ இஸ்ரோ எந்தத் தேதியில் விண்ணில் செலுத்தியது?",
+        oE: ["15 September 2026", "30 October 2026", "20 October 2026", "1 October 2026"],
+        oT: ["செப்டம்பர் 15, 2026", "அக்டோபர் 30, 2026", "அக்டோபர் 20, 2026", "அக்டோபர் 1, 2026"],
+        a: 1,
+        exp: "ISRO launched NVS-03 on 30 October 2026 aboard GSLV-F18, featuring an indigenous atomic clock and L1, L5, and S-band signals."
+    },
+    // 10 (a: 3)
+    {
+        qE: "Approximately how far beyond India's boundaries does the NVS-03 NavIC regional navigation system provide coverage?",
+        qT: "NVS-03 நேவிக் பிராந்திய வழிசெலுத்தல் அமைப்பு இந்தியாவின் எல்லைகளுக்கு அப்பால் சுமார் எத்தனை கிலோமீட்டர் வரை சேவையை வழங்குகிறது?",
+        oE: ["500 km", "1,000 km", "2,500 km", "1,500 km"],
+        oT: ["500 கி.மீ", "1,000 கி.மீ", "2,500 கி.மீ", "1,500 கி.மீ"],
+        a: 3,
+        exp: "NVS-03 provides navigation coverage across India and approximately 1,500 km beyond its boundaries."
+    },
+    // 11 (a: 0)
+    {
+        qE: "What new name was announced by Elon Musk in October 2026 for SpaceXAI (SpaceX Artificial Intelligence)?",
+        qT: "2026 அக்டோபரில் எலான் மஸ்க் SpaceXAI நிறுவனத்திற்கு அறிவித்த புதிய பெயர் என்ன?",
+        oE: ["SpaceXSI", "SpaceXQI", "SpaceXGI", "SpaceXMI"],
+        oT: ["SpaceXSI", "SpaceXQI", "SpaceXGI", "SpaceXMI"],
+        a: 0,
+        exp: "SpaceXAI was renamed SpaceXSI (SpaceX Super Intelligence), reflected as the Super Intelligence (SI) segment in SpaceX's Q3 2026 SEC filing."
+    },
+    // 12 (a: 2)
+    {
+        qE: "Which three icy moons of Jupiter is the European Space Agency's JUICE spacecraft designed to study?",
+        qT: "ஐரோப்பிய விண்வெளி நிறுவனத்தின் JUICE விண்கலம் வியாழன் கோளின் எந்த மூன்று பனி நிலவுகளை ஆய்வு செய்ய வடிவமைக்கப்பட்டுள்ளது?",
+        oE: ["Io, Europa, and Titan", "Phobos, Deimos, and Ganymede", "Ganymede, Europa, and Callisto", "Titan, Enceladus, and Callisto"],
+        oT: ["ஐயோ, யூரோபா மற்றும் டைட்டன்", "ஃபோபோஸ், டெய்மோஸ் மற்றும் கனிமீட்", "கனிமீட், யூரோபா மற்றும் காலிஸ்டோ", "டைட்டன், என்செலடஸ் மற்றும் காலிஸ்டோ"],
+        a: 2,
+        exp: "ESA's JUICE (Jupiter Icy Moons Explorer) completed an Earth flyby on 28 September 2026 on its way to study Ganymede, Europa, and Callisto."
+    },
+
+    // Block 4 (3, 2, 1, 0)
+    // 13 (a: 3)
+    {
+        qE: "Which rocket was used by the European Space Agency to launch the Copernicus Sentinel-3C satellite from Kourou, French Guiana on 15 September 2026?",
+        qT: "2026 செப்டம்பர் 15 அன்று பிரெஞ்சு கயானாவின் கௌருவிலிருந்து கோபர்நிக்கஸ் சென்டினல்-3C செயற்கைக்கோளை ஏவ ஐரோப்பிய விண்வெளி நிறுவனம் பயன்படுத்திய ராக்கெட் எது?",
+        oE: ["Ariane 6", "Falcon 9", "H3", "Vega-C"],
+        oT: ["ஏரியன் 6", "ஃபால்கன் 9", "எச்3", "வேகா-சி"],
+        a: 3,
+        exp: "ESA launched Copernicus Sentinel-3C alongside the FLEX (Fluorescence Explorer) satellite aboard a Vega-C rocket."
+    },
+    // 14 (a: 2)
+    {
+        qE: "In which year was the rare medical condition 'Rapunzel Syndrome', recently treated by doctors in Kerala, first described?",
+        qT: "கேரள மருத்துவர்களால் அண்மையில் சிகிச்சையளிக்கப்பட்ட அரிய மருத்துவ நிலையான 'ரபுன்செல் சிண்ட்ரோம்' முதன்முதலில் எந்த ஆண்டில் விவரிக்கப்பட்டது?",
+        oE: ["1958", "1975", "1968", "1982"],
+        oT: ["1958", "1975", "1968", "1982"],
+        a: 2,
+        exp: "Rapunzel Syndrome—involving a trichobezoar (hairball) extending from the stomach into the small intestine—was first described in 1968."
+    },
+    // 15 (a: 1)
+    {
+        qE: "What is the medical term for the compulsive hair-pulling behaviour associated with Rapunzel Syndrome?",
+        qT: "ரபுன்செல் சிண்ட்ரோமுடன் தொடர்புடைய தொடர்ந்து தலைமுடியைப் பிடுங்கும் பழக்கத்திற்கான மருத்துவச் சொல் என்ன?",
+        oE: ["Trichophagia", "Trichotillomania", "Trichobezoar", "Encephalitis"],
+        oT: ["டிரைக்கோபேஜியா", "டிரைக்கோடில்லோமேனியா", "டிரைக்கோபெசோர்", "என்செபாலிடிஸ்"],
+        a: 1,
+        exp: "Rapunzel Syndrome is associated with trichophagia (hair eating) and trichotillomania (recurrent hair pulling)."
+    },
+    // 16 (a: 0)
+    {
+        qE: "What distance did India's first reported free-space Quantum Key Distribution (QKD) link demonstrated by QNu Labs, BISAG-N, and IIT Gandhinagar cover?",
+        qT: "QNu லேப்ஸ், BISAG-N மற்றும் ஐஐடி காந்திநகர் ஆகியவை இணைந்து நிரூபித்த இந்தியாவின் முதல் திறந்தவெளி குவாண்டம் சாவி விநியோக (QKD) இணைப்பின் தொலைவு என்ன?",
+        oE: ["5.56 km", "3.50 km", "10.0 km", "8.25 km"],
+        oT: ["5.56 கி.மீ", "3.50 கி.மீ", "10.0 கி.மீ", "8.25 கி.மீ"],
+        a: 0,
+        exp: "India demonstrated a 5.56-km free-space QKD link with a quantum bit error rate below 5% and key generation of 230–250 bits/second."
+    },
+
+    // Block 5 (0, 2, 1, 3)
+    // 17 (a: 0)
+    {
+        qE: "Which experimental organism is carried aboard NASA's BioSentinel biological CubeSat to study deep-space radiation?",
+        qT: "ஆழமான விண்வெளிக் கதிர்வீச்சை ஆய்வு செய்ய நாசாவின் பயோசென்டினல் கியூப்சாட் விண்கலத்தில் எடுத்துச் செல்லப்பட்ட பரிசோதனை உயிரினம் எது?",
+        oE: ["Yeast", "Algae", "Fruit fly", "E. coli"],
+        oT: ["ஈஸ்ட்", "பாசி", "பழ ஈ", "இ. கோலை"],
+        a: 0,
+        exp: "NASA's BioSentinel mission (launched 16 November 2022 aboard Artemis I) uses Yeast (*Saccharomyces cerevisiae*) to study deep-space radiation."
+    },
+    // 18 (a: 2)
+    {
+        qE: "In which African country's Sahara Desert was the ancient Martian meteorite 'Teghaza 001' discovered in 2022?",
+        qT: "4.1 பில்லியன் ஆண்டுகளுக்கு முன்பு உருவான 'டெகாசா 001' என்ற பழமையான செவ்வாய் விண்கல் 2022-இல் எந்த ஆப்பிரிக்க நாட்டின் சஹாரா பாலைவனத்தில் கண்டெடுக்கப்பட்டது?",
+        oE: ["Morocco", "Algeria", "Mali", "Niger"],
+        oT: ["மொராக்கோ", "அல்ஜீரியா", "மாலி", "நைஜர்"],
+        a: 2,
+        exp: "Teghaza 001 (weighing ~800 grams) was discovered in Mali's Sahara Desert in 2022, with research published in *Science* on 29 October 2026."
+    },
+    // 19 (a: 1)
+    {
+        qE: "In which year was NASA's Juno spacecraft, which recently detected complex plasma waves around Jupiter, inserted into Jupiter's orbit?",
+        qT: "வியாழனைச் சுற்றி சிக்கலான பிளாஸ்மா அலைகளைக் கண்டறிந்த நாசாவின் ஜூனோ விண்கலம் எந்த ஆண்டில் வியாழனின் சுற்றுப்பாதையில் நுழைந்தது?",
+        oE: ["2011", "2016", "2020", "2023"],
+        oT: ["2011", "2016", "2020", "2023"],
+        a: 1,
+        exp: "NASA's Juno spacecraft was launched in 2011 and inserted into Jupiter's orbit in 2016."
+    },
+    // 20 (a: 3)
+    {
+        qE: "At which ice cap on the Tibetan Plateau did scientists study ice cores preserving an approximately 128,000-year climate record?",
+        qT: "சுமார் 1,28,000 ஆண்டுகால காலநிலைத் தரவுகளைப் பாதுகாக்கும் பனி மாதிரிகளை விஞ்ஞானிகள் திபெத்திய பீடபூமியின் எந்தப் பனித்தொப்பியில் ஆய்வு செய்தனர்?",
+        oE: ["Siachen Ice Cap", "Fedchenko Ice Cap", "Gangotri Ice Cap", "Guliya Ice Cap"],
+        oT: ["சியாச்சின் பனித்தொப்பி", "ஃபெட்சென்கோ பனித்தொப்பி", "கங்கோத்ரி பனித்தொப்பி", "குலியா பனித்தொப்பி"],
+        a: 3,
+        exp: "Scientists studied ice cores from the Guliya Ice Cap (collected in 1992 and 2015) using oxygen isotope analysis and cosmogenic isotope dating."
+    },
+
+    // Block 6 (1, 0, 3, 2)
+    // 21 (a: 1)
+    {
+        qE: "In collaboration with which AI company did Rubrik introduce its AI-assisted cybersecurity tool 'Rubrik Code Guardian'?",
+        qT: "எந்த செயற்கை நுண்ணறிவு நிறுவனத்துடன் இணைந்து ரூப்ரிக் நிறுவனம் 'ரூப்ரிக் கோட் கார்டியன்' என்ற இணையப் பாதுகாப்புக் கருவியை அறிமுகப்படுத்தியது?",
+        oE: ["OpenAI", "Anthropic", "Google DeepMind", "Meta"],
+        oT: ["ஓபன்ஏஐ", "ஆந்த்ரோபிக்", "கூகுள் டீப்மைண்ட்", "மெட்டா"],
+        a: 1,
+        exp: "Rubrik developed 'Rubrik Code Guardian' in collaboration with Anthropic to detect software code security vulnerabilities."
+    },
+    // 22 (a: 0)
+    {
+        qE: "In which city are Google, AdaniConneX, and Nxtra by Airtel developing gigawatt-scale AI and cloud data-centre infrastructure?",
+        qT: "கூகுள், அதானிகனெக்ஸ் மற்றும் ஏர்டெல்லின் நெக்ஸ்ட்ரா ஆகியவை இணைந்து எந்த நகரத்தில் ஜிகாவாட் அளவிலான செயற்கை நுண்ணறிவுத் தரவு மையத்தை அமைக்கின்றன?",
+        oE: ["Visakhapatnam", "Hyderabad", "Ahmedabad", "Bengaluru"],
+        oT: ["விசாகப்பட்டினம்", "ஹைதராபாத்", "அகமதாபாத்", "பெங்களூரு"],
+        a: 0,
+        exp: "Google, AdaniConneX, and Nxtra by Airtel are developing gigawatt-scale AI and cloud data-centre infrastructure in Visakhapatnam, Andhra Pradesh."
+    },
+    // 23 (a: 3)
+    {
+        qE: "Which country reported the first confirmed human infection of the Shamonda virus (SHAV) on 20 October 2026?",
+        qT: "2026 அக்டோபர் 20 அன்று ஷமோண்டா வைரஸின் முதல் மனிதத் தொற்றைப் பதிவு செய்த நாடு எது?",
+        oE: ["Nigeria", "Germany", "United Kingdom", "France"],
+        oT: ["நைஜீரியா", "ஜெர்மனி", "இங்கிலாந்து", "பிரான்ஸ்"],
+        a: 3,
+        exp: "France reported the first confirmed human case of Shamonda virus (family Peribunyaviridae, genus Orthobunyavirus) on 20 October 2026."
+    },
+    // 24 (a: 2)
+    {
+        qE: "In which country was the Shamonda virus first isolated from cattle in 1965?",
+        qT: "1965-ஆம் ஆண்டு எந்த நாட்டில் கால்நடைகளிலிருந்து ஷமோண்டா வைரஸ் முதன்முதலில் கண்டறியப்பட்டது?",
+        oE: ["Mali", "Kenya", "Nigeria", "France"],
+        oT: ["மாலி", "கென்யா", "நைஜீரியா", "பிரான்ஸ்"],
+        a: 2,
+        exp: "Shamonda virus was first isolated from cattle in Nigeria in 1965 and is associated with biting midges in animals."
+    },
+
+    // Block 7 (3, 1, 2, 0)
+    // 25 (a: 3)
+    {
+        qE: "Which AI world-simulation model was announced by Google DeepMind on 27 October 2026 using capabilities from the Gemini model family?",
+        qT: "ஜெமினி மாதிரிக் குடும்பத்தின் திறன்களைப் பயன்படுத்தி 2026 அக்டோபர் 27 அன்று கூகுள் டீப்மைண்ட் அறிவித்த உலக உருவகப்படுத்துதல் செயற்கை நுண்ணறிவு மாதிரி எது?",
+        oE: ["Code Guardian", "SpaceXSI", "AVNI", "Genie 4"],
+        oT: ["கோட் கார்டியன்", "SpaceXSI", "அவ்னி", "ஜீனி 4"],
+        a: 3,
+        exp: "Google DeepMind announced Genie 4 on 27 October 2026 to generate interactive virtual environments for robotics simulation, gaming, and virtual training."
+    },
+    // 26 (a: 1)
+    {
+        qE: "Through which platform of Dhruva Space was SatLeo Labs' 3-kg TAPAS-1 thermal-imaging payload deployed?",
+        qT: "சாட்லியோ லேப்ஸின் 3 கிலோ எடையுள்ள TAPAS-1 வெப்ப-படமாக்கல் கருவி துருவா ஸ்பேஸின் எந்தத் தளத்தின் மூலம் நிலைநிறுத்தப்பட்டது?",
+        oE: ["Transporter-18", "LEAP-2", "Vega-C", "GSLV-F18"],
+        oT: ["டிரான்ஸ்போர்ட்டர்-18", "லீப்-2", "வேகா-சி", "ஜிஎஸ்எல்வி-எஃப்18"],
+        a: 1,
+        exp: "TAPAS-1 was deployed through Dhruva Space's LEAP-2 platform."
+    },
+    // 27 (a: 2)
+    {
+        qE: "Approximately how many days does the biofortified purple-fleshed potato variety 'Kufri Jamunia' take to mature?",
+        qT: "ஊட்டச்சத்து செறிவூட்டப்பட்ட ஊதா நிற உருளைக்கிழங்கு ரகமான 'குஃப்ரி ஜமுனியா' அறுவடைக்குத் தயாராகச் சுமார் எத்தனை நாட்கள் ஆகும்?",
+        oE: ["60 days", "75 days", "90 days", "120 days"],
+        oT: ["60 நாட்கள்", "75 நாட்கள்", "90 நாட்கள்", "120 நாட்கள்"],
+        a: 2,
+        exp: "Kufri Jamunia reaches maturity in approximately 90 days."
+    },
+    // 28 (a: 0)
+    {
+        qE: "What is the key generation rate reported for India's 5.56-km free-space Quantum Key Distribution (QKD) demonstration?",
+        qT: "இந்தியாவின் 5.56 கி.மீ திறந்தவெளி குவாண்டம் சாவி விநியோகச் சோதனையில் பதிவான சாவி உருவாக்க வேகம் என்ன?",
+        oE: ["230 to 250 bits/second", "100 to 120 bits/second", "500 to 550 bits/second", "50 to 80 bits/second"],
+        oT: ["வினாடிக்கு 230 முதல் 250 பிட்கள்", "வினாடிக்கு 100 முதல் 120 பிட்கள்", "வினாடிக்கு 500 முதல் 550 பிட்கள்", "வினாடிக்கு 50 முதல் 80 பிட்கள்"],
+        a: 0,
+        exp: "The 5.56-km free-space QKD link achieved a quantum bit error rate below 5% and a key generation rate of 230–250 bits/second."
+    },
+
+    // Block 8 (2, 3, 0, 1) - 3 Science & Tech + 1 Sports
+    // 29 (a: 2)
+    {
+        qE: "Which satellite was launched alongside Copernicus Sentinel-3C aboard ESA's Vega-C rocket on 15 September 2026?",
+        qT: "2026 செப்டம்பர் 15 அன்று ஐரோப்பிய விண்வெளி நிறுவனத்தின் வேகா-சி ராக்கெட்டில் கோபர்நிக்கஸ் சென்டினல்-3C உடன் சேர்த்து ஏவப்பட்ட செயற்கைக்கோள் எது?",
+        oE: ["JUICE", "BioSentinel", "FLEX", "NVS-03"],
+        oT: ["ஜூஸ்", "பயோசென்டினல்", "ஃபிளெக்ஸ்", "என்விஎஸ்-03"],
+        a: 2,
+        exp: "Sentinel-3C was launched alongside the FLEX (Fluorescence Explorer) satellite."
+    },
+    // 30 (a: 3)
+    {
+        qE: "By how much did Earth's gravity increase the velocity of ESA's JUICE spacecraft during its September 2026 Earth flyby?",
+        qT: "2026 செப்டம்பர் பூமிப் பயணத்தின் போது பூமியின் ஈர்ப்பு விசை ஐரோப்பிய விண்வெளி நிறுவனத்தின் JUICE விண்கலத்தின் வேகத்தை எவ்வளவு அதிகரித்தது?",
+        oE: ["1.5 km/s", "2.0 km/s", "5.5 km/s", "3.5 km/s"],
+        oT: ["வினாடிக்கு 1.5 கி.மீ", "வினாடிக்கு 2.0 கி.மீ", "வினாடிக்கு 5.5 கி.மீ", "வினாடிக்கு 3.5 கி.மீ"],
+        a: 3,
+        exp: "Earth's gravity increased JUICE's velocity by approximately 3.5 km/s and redirected its trajectory by 20 degrees."
+    },
+    // 31 (a: 0)
+    {
+        qE: "What scientific phenomenon forms where the solar wind interacts with Jupiter's magnetosphere, as observed by NASA's Juno spacecraft?",
+        qT: "நாசாவின் ஜூனோ விண்கலம் கண்டறிந்தபடி சூரியக் காற்று வியாழனின் காந்தமண்டலத்துடன் மோதும்போது உருவாகும் அறிவியல் அமைப்பு எது?",
+        oE: ["Bow shock", "Trichobezoar", "Cosmogenic decay", "Quantum bit error"],
+        oT: ["பௌ ஷாக்", "டிரைக்கோபெசோர்", "காஸ்மோஜெனிக் சிதைவு", "குவாண்டம் பிட் பிழை"],
+        a: 0,
+        exp: "A bow shock forms where the solar wind interacts with Jupiter's magnetosphere."
+    },
+
+    // ================= 14 SPORTS STANDARD MCQS (Q32 - Q45) =================
+    // 32 (a: 1)
+    {
+        qE: "How many total medals did India win to finish 4th at the 20th Asian Games 2026 in Aichi-Nagoya, Japan?",
+        qT: "ஜப்பானின் ஐச்சி-நகோயாவில் நடைபெற்ற 20வது ஆசிய விளையாட்டுப் போட்டிகள் 2026-இல் இந்தியா மொத்தம் எத்தனை பதக்கங்களை வென்று 4வது இடத்தைப் பிடித்தது?",
+        oE: ["107 medals", "85 medals", "114 medals", "65 medals"],
+        oT: ["107 பதக்கங்கள்", "85 பதக்கங்கள்", "114 பதக்கங்கள்", "65 பதக்கங்கள்"],
+        a: 1,
+        exp: "India finished 4th at the 20th Asian Games 2026 with 85 medals (21 Gold, 27 Silver, and 37 Bronze)."
+    },
+
+    // Block 9 (0, 3, 2, 1)
+    // 33 (a: 0)
+    {
+        qE: "Who was India's flag bearer at the Closing Ceremony of the 20th Asian Games 2026?",
+        qT: "20வது ஆசிய விளையாட்டுப் போட்டிகள் 2026-இன் நிறைவு விழாவில் இந்தியாவின் கொடியேந்தியவர் யார்?",
+        oE: ["Neeru Dhanda", "Manu Bhaker", "Pawan Sehrawat", "Manisha Bhanwala"],
+        oT: ["நீரு தண்டா", "மனு பாக்கர்", "பவன் ஷெராவத்", "மனிஷா பன்வாலா"],
+        a: 0,
+        exp: "Shooter Neeru Dhanda was India's Closing Ceremony flag bearer, while Manu Bhaker and Pawan Sehrawat were Opening Ceremony flag bearers."
+    },
+    // 34 (a: 3)
+    {
+        qE: "Which Japanese mythical creature inspired 'Honohon', the official mascot of the 20th Asian Games 2026?",
+        qT: "20வது ஆசிய விளையாட்டுப் போட்டிகள் 2026-இன் அதிகாரப்பூர்வ சின்னமான 'ஹோனோஹோன்' எந்த ஜப்பானியப் புராண உயிரினத்தால் ஈர்க்கப்பட்டது?",
+        oE: ["Kitsune", "Tengu", "Kirin", "Shachihoko"],
+        oT: ["கிட்சுனே", "டெங்கு", "கிரின்", "ஷாச்சிஹோகோ"],
+        a: 3,
+        exp: "Honohon was inspired by the Japanese mythical creature Shachihoko, and the Games' slogan was 'Imagine One Asia'."
+    },
+    // 35 (a: 2)
+    {
+        qE: "Which city will host the next edition of both the Asian Games and the Asian Para Games in 2030?",
+        qT: "2030-ஆம் ஆண்டின் அடுத்த ஆசிய விளையாட்டு மற்றும் ஆசிய பாரா விளையாட்டுப் போட்டிகளை நடத்தவுள்ள நகரம் எது?",
+        oE: ["Hangzhou", "Guangzhou", "Doha", "Astana"],
+        oT: ["ஹாங்சோ", "குவாங்சோ", "தோஹா", "அஸ்தானா"],
+        a: 2,
+        exp: "Doha, Qatar will host the 2030 editions of both the Asian Games and the Asian Para Games."
+    },
+    // 36 (a: 1)
+    {
+        qE: "How many medals did India win to record its best-ever performance and finish 4th at the 5th Asian Para Games 2026?",
+        qT: "5வது ஆசிய பாரா விளையாட்டுப் போட்டிகள் 2026-இல் இந்தியா தனது சிறந்த செயல்திறனாக மொத்தம் எத்தனை பதக்கங்களை வென்று 4வது இடத்தைப் பிடித்தது?",
+        oE: ["111 medals", "114 medals", "85 medals", "65 medals"],
+        oT: ["111 பதக்கங்கள்", "114 பதக்கங்கள்", "85 பதக்கங்கள்", "65 பதக்கங்கள்"],
+        a: 1,
+        exp: "India won a record 114 medals (30 Gold, 35 Silver, 49 Bronze), surpassing its previous record of 111 medals at Hangzhou 2023."
+    },
+
+    // Block 10 (1, 2, 0, 3)
+    // 37 (a: 1)
+    {
+        qE: "What was the official mascot of the 5th Asian Para Games 2026 held in Aichi-Nagoya, Japan?",
+        qT: "ஜப்பானின் ஐச்சி-நகோயாவில் நடைபெற்ற 5வது ஆசிய பாரா விளையாட்டுப் போட்டிகள் 2026-இன் அதிகாரப்பூர்வ சின்னம் எது?",
+        oE: ["Honohon", "Uzumin", "Shachihoko", "Finnie"],
+        oT: ["ஹோனோஹோன்", "உசுமின்", "ஷாச்சிஹோகோ", "ஃபின்னி"],
+        a: 1,
+        exp: "Uzumin was the mascot of the 5th Asian Para Games 2026, with the motto 'Imagine One Heart'."
+    },
+    // 38 (a: 2)
+    {
+        qE: "In which weight category did Haryana's Manisha Bhanwala become the first Indian woman to win Gold at the Senior World Wrestling Championships 2026?",
+        qT: "2026 சீனியர் உலக மல்யுத்த சாம்பியன்ஷிப்பில் தங்கம் வென்ற முதல் இந்தியப் பெண் என்ற சாதனையை ஹரியானாவின் மனிஷா பன்வாலா எந்த எடைப் பிரிவில் படைத்தார்?",
+        oE: ["Women's 50 kg Freestyle", "Women's 76 kg Freestyle", "Women's 59 kg Freestyle", "Women's 72 kg Freestyle"],
+        oT: ["மகளிர் 50 கிலோ ஃப்ரீஸ்டைல்", "மகளிர் 76 கிலோ ஃப்ரீஸ்டைல்", "மகளிர் 59 கிலோ ஃப்ரீஸ்டைல்", "மகளிர் 72 கிலோ ஃப்ரீஸ்டைல்"],
+        a: 2,
+        exp: "Manisha Bhanwala won Gold in Women's 59 kg Freestyle at Astana, Kazakhstan by defeating Abigail Nette (USA) 8–6 on 30 October 2026."
+    },
+    // 39 (a: 0)
+    {
+        qE: "Who was the previous Indian Gold medalist at the Senior World Wrestling Championships before Manisha Bhanwala?",
+        qT: "மனிஷா பன்வாலாவிற்கு முன்பு சீனியர் உலக மல்யுத்த சாம்பியன்ஷிப்பில் தங்கப் பதக்கம் வென்ற இந்திய வீரர் யார்?",
+        oE: ["Sushil Kumar", "Neelam Sirohi", "Kajal Dhochak", "Tanu Sharma"],
+        oT: ["சுஷில் குமார்", "நீலம் சிரோஹி", "காஜல் தோசக்", "தனு சர்மா"],
+        a: 0,
+        exp: "Sushil Kumar won Gold in Men's 66 kg Freestyle at the 2010 World Wrestling Championships in Moscow, Russia."
+    },
+    // 40 (a: 3)
+    {
+        qE: "At which sports complex in Ahmedabad did India host and top the Commonwealth Cue Sports Championships 2026 for the first time?",
+        qT: "இந்தியா முதன்முறையாக நடத்தி முதலிடம் பிடித்த 2026 காமன்வெல்த் க்யூ விளையாட்டு சாம்பியன்ஷிப் அகமதாபாத்தின் எந்த விளையாட்டு வளாகத்தில் நடைபெற்றது?",
+        oE: ["Narendra Modi Stadium", "Sardar Patel Sports Complex", "EKA Arena", "Veer Savarkar Sports Complex"],
+        oT: ["நரேந்திர மோடி மைதானம்", "சர்தார் படேல் விளையாட்டு வளாகம்", "இகேஏ அரங்கம்", "வீர் சாவர்க்கர் விளையாட்டு வளாகம்"],
+        a: 3,
+        exp: "Held from 7–10 October 2026 at Veer Savarkar Sports Complex, Ahmedabad, India topped the tally with 13 medals (3 Gold, 5 Silver, 5 Bronze)."
+    },
+
+    // Block 11 (2, 0, 1, 3)
+    // 41 (a: 2)
+    {
+        qE: "Who defeated Dhvaj Haria 3–0 in the Men's Snooker final at the Commonwealth Cue Sports Championships 2026?",
+        qT: "2026 காமன்வெல்த் க்யூ விளையாட்டு சாம்பியன்ஷிப் ஆடவர் ஸ்னூக்கர் இறுதிப் போட்டியில் த்வஜ் ஹரியாவை 3–0 என வீழ்த்தியவர் யார்?",
+        oE: ["Rayaan Razmi", "Anupama Ramachandran", "Aditya Mehta", "Pankaj Advani"],
+        oT: ["ரயான் ரஸ்மி", "அனுபமா ராமச்சந்திரன்", "ஆதித்யா மேத்தா", "பங்கஜ் அத்வானி"],
+        a: 2,
+        exp: "Aditya Mehta (Men's Snooker), Anupama Ramachandran (Women's English Billiards), and Rayaan Razmi (Men's English Billiards) won Gold for India."
+    },
+    // 42 (a: 0)
+    {
+        qE: "In which city of Montenegro was the European Chess Club Cup 2026 held from 17 to 23 October 2026?",
+        qT: "2026 அக்டோபர் 17 முதல் 23 வரை ஐரோப்பிய செஸ் கிளப் கோப்பை 2026 மாண்டினீக்ரோவின் எந்த நகரத்தில் நடைபெற்றது?",
+        oE: ["Budva", "Podgorica", "Kotor", "Astana"],
+        oT: ["புட்வா", "போட்கோரிகா", "கோட்டோர்", "அஸ்தானா"],
+        a: 0,
+        exp: "Organised by the European Chess Union (ECU), the European Chess Club Cup 2026 was held in Budva, Montenegro with 130 teams."
+    },
+    // 43 (a: 1)
+    {
+        qE: "Which two Indian chess players won Board 2 Gold medals in the Open and Women's sections respectively at the European Chess Club Cup 2026?",
+        qT: "2026 ஐரோப்பிய செஸ் கிளப் கோப்பையில் திறந்த மற்றும் மகளிர் பிரிவுகளில் போர்டு 2 தங்கப் பதக்கங்களை முறையே வென்ற இரு இந்திய செஸ் வீரர்கள் யார்?",
+        oE: ["Pentala Harikrishna and Koneru Humpy", "Nihal Sarin and Koneru Humpy", "Murali Karthikeyan and Koneru Humpy", "Nihal Sarin and Pentala Harikrishna"],
+        oT: ["பெண்டாலா ஹரிகிருஷ்ணா மற்றும் கொனேரு ஹம்பி", "நிஹால் சரின் மற்றும் கொனேரு ஹம்பி", "முரளி கார்த்திகேயன் மற்றும் கொனேரு ஹம்பி", "நிஹால் சரின் மற்றும் பெண்டாலா ஹரிகிருஷ்ணா"],
+        a: 1,
+        exp: "Nihal Sarin (Novy Bor Chess Club, Czech Republic) won Open Board 2 Gold, and Koneru Humpy (Cercle d'Échecs de Monte-Carlo, Monaco) won Women's Board 2 Gold."
+    },
+    // 44 (a: 3)
+    {
+        qE: "Which club won the Open section team championship at the European Chess Club Cup 2026?",
+        qT: "2026 ஐரோப்பிய செஸ் கிளப் கோப்பையில் திறந்த பிரிவு அணி சாம்பியன்ஷிப்பை வென்ற கிளப் எது?",
+        oE: ["Novy Bor Chess Club", "Cercle d'Échecs de Monte-Carlo", "Apex Sports Chess Club", "Bayegan Pendik Sports Chess Club"],
+        oT: ["நோவி போர் செஸ் கிளப்", "செர்கிள் டி'எசெக்ஸ் டி மான்டே-கார்லோ", "அபெக்ஸ் ஸ்போர்ட்ஸ் செஸ் கிளப்", "பயேகன் பெண்டிக் ஸ்போர்ட்ஸ் செஸ் கிளப்"],
+        a: 3,
+        exp: "Bayegan Pendik Sports Chess Club (Türkiye) won the Open team title, while Cercle d'Échecs de Monte-Carlo (Monaco) won the Women's team title."
+    },
+
+    // Extra 1 Standard MCQ (a: 0)
+    // 45 (a: 0)
+    {
+        qE: "How many medals did Para athletics contribute to India's tally of 114 medals at the 5th Asian Para Games 2026?",
+        qT: "5வது ஆசிய பாரா விளையாட்டுப் போட்டிகள் 2026-இல் இந்தியா வென்ற 114 பதக்கங்களில் பாரா தடகளப் பிரிவு மட்டும் எத்தனை பதக்கங்களைப் பெற்றுத் தந்தது?",
+        oE: ["65 medals", "30 medals", "49 medals", "55 medals"],
+        oT: ["65 பதக்கங்கள்", "30 பதக்கங்கள்", "49 பதக்கங்கள்", "55 பதக்கங்கள்"],
+        a: 0,
+        exp: "Para athletics was India's major contributor at the 5th Asian Para Games with 65 medals (22 Gold, 19 Silver, and 24 Bronze)."
+    },
+
+    // ================= 5 STATEMENT-BASED QUESTIONS (Q46 - Q50) =================
+    // 46 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Japan's MMX mission aims to collect at least 10 grams of samples from Phobos with Earth return planned for 2031.\n2. SatLeo Labs' TAPAS-1 thermal-imaging payload was launched aboard ISRO's GSLV-F18 rocket from Sriharikota.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஜப்பானின் MMX விண்கலம் ஃபோபோஸிலிருந்து குறைந்தது 10 கிராம் மாதிரிகளைச் சேகரித்து 2031-இல் பூமிக்குத் திரும்புவதை நோக்கமாகக் கொண்டுள்ளது.\n2. சாட்லியோ லேப்ஸின் TAPAS-1 வெப்ப-படமாக்கல் கருவி ஸ்ரீஹரிகோட்டாவிலிருந்து இஸ்ரோவின் GSLV-F18 ராக்கெட் மூலம் ஏவப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because TAPAS-1 was launched aboard SpaceX Falcon 9 (Transporter-18) from California."
+    },
+    // 47 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. 'Kufri Jamunia' is a newly developed soybean variety from ICAR–NSRI Indore.\n2. NVS-03 is the third second-generation NavIC navigation satellite launched by ISRO.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 'குஃப்ரி ஜமுனியா' என்பது இந்தூரின் ஐசிஏஆர்–என்எஸ்ஆர்ஐ உருவாக்கிய புதிய சோயாபீன் ரகமாகும்.\n2. NVS-03 என்பது இஸ்ரோவால் ஏவப்பட்ட மூன்றாவது இரண்டாம் தலைமுறை நேவிக் வழிசெலுத்தல் செயற்கைக்கோள் ஆகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Kufri Jamunia is a biofortified purple-fleshed potato developed by ICAR–CPRI Shimla. Statement 2 is correct."
+    },
+    // 48 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Ganymede, one of the moons targeted by ESA's JUICE mission, is the Solar System's largest moon.\n2. NASA's BioSentinel mission was launched aboard the Artemis I mission on 16 November 2022.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஐரோப்பிய விண்வெளி நிறுவனத்தின் JUICE விண்கலம் ஆய்வு செய்யவுள்ள கனிமீட் சூரிய குடும்பத்தின் மிகப்பெரிய நிலவாகும்.\n2. நாசாவின் பயோசென்டினல் விண்கலம் 2022 நவம்பர் 16 அன்று ஆர்டெமிஸ் I திட்டத்தின் மூலம் ஏவப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 49 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. The first Asian Games were held in Guangzhou, China in 1951.\n2. The first Asian Para Games were held in New Delhi, India in 2010.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. முதல் ஆசிய விளையாட்டுப் போட்டிகள் 1951-இல் சீனாவின் குவாங்சோவில் நடைபெற்றன.\n2. முதல் ஆசிய பாரா விளையாட்டுப் போட்டிகள் 2010-இல் இந்தியாவின் புதுடெல்லியில் நடைபெற்றன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because the host cities are swapped: the first Asian Games were held in New Delhi (1951), and the first Asian Para Games were held in Guangzhou, China (2010)."
+    },
+    // 50 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. At the 2026 European Chess Club Cup, Pentala Harikrishna won Bronze and Murali Karthikeyan won Silver.\n2. At the 2026 Senior World Wrestling Championships, India's women wrestlers won four medals—one Gold, two Silver, and one Bronze.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 2026 ஐரோப்பிய செஸ் கிளப் கோப்பையில் பெண்டாலா ஹரிகிருஷ்ணா வெண்கலமும் முரளி கார்த்திகேயன் வெள்ளியும் வென்றனர்.\n2. 2026 சீனியர் உலக மல்யுத்த சாம்பியன்ஷிப்பில் இந்திய மகளிர் மல்யுத்த வீராங்கனைகள் ஒரு தங்கம், இரண்டு வெள்ளி மற்றும் ஒரு வெண்கலம் என நான்கு பதக்கங்களை வென்றனர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Pentala Harikrishna won Silver (Open Board 3) and Murali Karthikeyan won Bronze (Open Board 2). Statement 2 is correct."
+    }
+];
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+    answers = new Array(50).fill(null);
+    status = new Array(50).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<50; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<50; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < 49) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < 49) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 15 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
+
+```
